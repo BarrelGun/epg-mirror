@@ -2,7 +2,7 @@ name: Update EPG Mirror
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '0 */4 * * *'
   workflow_dispatch:
     inputs:
       force_update:
@@ -29,6 +29,8 @@ jobs:
       # Скачиваем и проверяем единственный источник EPG.
       - name: Download and validate EPG file
         id: download
+        env:
+          EPGX_URL: ${{ secrets.EPGX_URL }}
         shell: bash
         run: |
           set -u
@@ -38,7 +40,7 @@ jobs:
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
 
           filename="epg.xml.gz"
-          url="https://iptvx.one/epg/epg.xml.gz"
+          url="${EPGX_URL:?GitHub Secret EPGX_URL is not configured}"
           dest="$RUNNER_TEMP/epg/$filename"
 
           echo "Checking $filename ..."
@@ -200,7 +202,7 @@ jobs:
             --key "$filename" \
             --body "$local_file" \
             --content-type application/gzip \
-            --cache-control "public, max-age=21600" \
+            --cache-control "public, max-age=14400" \
             --metadata "sha256=$hash"
 
           echo "$filename uploaded successfully."
