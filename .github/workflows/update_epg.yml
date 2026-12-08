@@ -158,6 +158,30 @@ jobs:
           # проверку, что хотя бы один источник скачан успешно.
           # ==========================================================
 
+      # Диагностика TLS Cloud.ru без передачи учётных данных.
+      - name: Diagnose Cloud.ru TLS certificate
+        shell: bash
+        run: |
+          set +e
+          echo "=== Runner and AWS CLI ==="
+          cat /etc/os-release | head -n 6
+          aws --version 2>&1 || true
+          echo "=== System CA bundle ==="
+          ls -l /etc/ssl/certs/ca-certificates.crt
+          python3 - <<'PY'
+          import ssl
+          print("Python default verify paths:", ssl.get_default_verify_paths())
+          try:
+              import certifi
+              print("certifi bundle:", certifi.where())
+          except Exception as e:
+              print("certifi unavailable:", type(e).__name__)
+          PY
+          echo "=== curl TLS test (HTTP response is not required) ==="
+          curl -Iv --connect-timeout 15 --max-time 25 https://s3.cloud.ru/ 2>&1 | tail -n 35
+          echo "=== OpenSSL certificate chain ==="
+          timeout 20 openssl s_client -connect s3.cloud.ru:443 -servername s3.cloud.ru -showcerts -verify_return_error </dev/null 2>&1 | tail -n 100
+
       # Публикация в Cloud.ru.
       - name: Publish to Cloud.ru Object Storage
         if: steps.download.outputs.epg1_ok == 'true'
