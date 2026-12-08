@@ -39,7 +39,7 @@ jobs:
 
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
 
-          filename="epg.xml.gz"
+          filename="epg3.xml.gz"
           url="${EPGX_URL:?GitHub Secret EPGX_URL is not configured}"
           dest="$RUNNER_TEMP/epg/$filename"
 
@@ -176,7 +176,7 @@ jobs:
             sudo apt-get install -y awscli
           fi
 
-          filename="epg.xml.gz"
+          filename="epg3.xml.gz"
           hash="${{ steps.download.outputs.epg1_sha }}"
           local_file="$RUNNER_TEMP/epg/$filename"
 
@@ -295,7 +295,7 @@ jobs:
           # Проверяем, нет ли посторонних файлов в старой ветке.
           if [ "$HAS_OLD" = "true" ]; then
             EXTRA=$(git ls-tree -r --name-only origin/epg-data |
-              grep -Ev '^(epg.xml.gz|SHA256SUMS)$' || true)
+              grep -Ev '^(epg3.xml.gz|SHA256SUMS)$' || true)
 
             if [ -n "$EXTRA" ]; then
               echo "Unexpected files found in epg-data:"
@@ -306,7 +306,7 @@ jobs:
 
           EPG1_OK="${{ steps.download.outputs.epg1_ok }}"
 
-          filename="epg.xml.gz"
+          filename="epg3.xml.gz"
           source="$RUNNER_TEMP/epg/$filename"
           hash="${{ steps.download.outputs.epg1_sha }}"
           old_hash=""
@@ -340,7 +340,7 @@ jobs:
           # Создаём манифест только для одного архива.
           cd "$OLD"
           : > SHA256SUMS
-          sha256sum epg.xml.gz >> SHA256SUMS
+          sha256sum epg3.xml.gz >> SHA256SUMS
 
           if [ "$FORCE_UPDATE" = "true" ]; then
             CHANGED=1
@@ -361,7 +361,7 @@ jobs:
             -exec rm -rf -- {} +
 
           # Копируем только архив и контрольные суммы.
-          for file in epg.xml.gz SHA256SUMS; do
+          for file in epg3.xml.gz SHA256SUMS; do
             if [ -f "$OLD/$file" ]; then
               cp "$OLD/$file" "$GITHUB_WORKSPACE/$file"
             fi
@@ -430,7 +430,7 @@ jobs:
           #
           # В старой версии проверялись оба архива:
           #
-          # if [ ! -f "$OLD/epg.xml.gz" ] && [ ! -f "$OLD/edem.xml.gz" ]; then
+          # if [ ! -f "$OLD/epg3.xml.gz" ] && [ ! -f "$OLD/edem.xml.gz" ]; then
           #   echo "No valid EPG files available."
           #   exit 1
           # fi
@@ -440,7 +440,7 @@ jobs:
           # cd "$OLD"
           # : > SHA256SUMS
           #
-          # for file in epg.xml.gz edem.xml.gz; do
+          # for file in epg3.xml.gz edem.xml.gz; do
           #   if [ -f "$file" ]; then
           #     sha256sum "$file" >> SHA256SUMS
           #   fi
@@ -450,7 +450,7 @@ jobs:
           # при проверке содержимого ветки:
           #
           # EXTRA=$(git ls-tree -r --name-only origin/epg-data |
-          #   grep -Ev '^(epg.xml.gz|edem.xml.gz|SHA256SUMS)$' || true)
+          #   grep -Ev '^(epg3.xml.gz|edem.xml.gz|SHA256SUMS)$' || true)
           #
           # При публикации копировалось всё содержимое OLD:
           #
