@@ -3,6 +3,7 @@ name: Update EPG Mirror
 on:
   schedule:
     - cron: '0 */4 * * *'
+    - cron: '0 2,6 * * 1'
   workflow_dispatch:
     inputs:
       force_update:
