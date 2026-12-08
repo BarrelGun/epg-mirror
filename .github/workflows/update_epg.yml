@@ -190,6 +190,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDRU_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ru-central-1
           AWS_EC2_METADATA_DISABLED: "true"
+          AWS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
           FORCE_UPDATE: ${{ github.event.inputs.force_update || 'false' }}
         shell: bash
         run: |
