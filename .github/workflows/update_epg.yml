@@ -108,6 +108,10 @@ jobs:
               if any(needle in body for needle in needles):
                   print(label + "=true")
           print("response_body_bytes_at_most_64k=" + str(len(body)))
+          # A very short plain-text denial message can identify the CF rule.
+          raw = Path(sys.argv[1]).read_bytes()
+          if len(raw) <= 128 and all(32 <= c < 127 for c in raw):
+              print("short_plain_text_response=" + raw.decode("ascii"))
           PY
           fi
 
