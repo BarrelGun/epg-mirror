@@ -1,6 +1,10 @@
 name: Update EPG Mirror
 
 on:
+  # TEMPORARY: trigger one diagnostic run after this commit.
+  push:
+    branches:
+      - main
   schedule:
     - cron: '0 */4 * * *'
     - cron: '0 2,6 * * 1'
