@@ -72,11 +72,15 @@ jobs:
 
           echo "=== Selected response headers ==="
           if [ -f "$headers" ]; then
-            awk 'BEGIN { IGNORECASE=1 }
-              tolower($1) ~ /^(server:|via:|cf-ray:|x-request-id:|x-cache:|content-type:|content-length:|retry-after:)/ {
-                sub(/^[^:]*:[[:space:]]*/, "")
-                gsub(/[[:cntrl:]]/, "")
-                print $1, $2, $3, $4
+            awk '
+              {
+                key=tolower($1)
+                if (key ~ /^(server:|via:|cf-ray:|x-request-id:|x-cache:|content-type:|content-length:|retry-after:)/) {
+                  value=substr($0, index($0, ":") + 1)
+                  gsub(/[[:cntrl:]]/, "", value)
+                  gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+                  print key "=" value
+                }
               }' "$headers" | tail -n 20
           fi
 
