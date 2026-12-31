@@ -46,14 +46,77 @@ jobs:
 
           echo "Checking $filename ..."
 
-          if ! curl --fail --location --silent --show-error \
-            --retry 3 --retry-all-errors \
+          # TEMPORARY DIAGNOSTICS: do not print the source URL or response body.
+          headers="$RUNNER_TEMP/epg/response.headers"
+          response="$RUNNER_TEMP/epg/response.body"
+          metrics="$RUNNER_TEMP/epg/curl.metrics"
+
+          echo "Requesting EPG source (URL and credentials are intentionally hidden)..."
+
+          if curl --location --silent --show-error \
             --connect-timeout 20 --max-time 300 \
-            -A "$UA" "$url" -o "$dest"; then
-            echo "Download failed: $filename"
-            rm -f "$dest"
+            --max-redirs 10 \
+            -A "$UA" \
+            -D "$headers" \
+            -o "$response" \
+            -w 'http_code=%{http_code}\nremote_ip=%{remote_ip}\ncontent_type=%{content_type}\nsize_download=%{size_download}\nnum_redirects=%{num_redirects}\ntime_total=%{time_total}\n' \
+            "$url" > "$metrics"; then
+            curl_rc=0
+          else
+            curl_rc=$?
+          fi
+
+          echo "=== Safe HTTP diagnostics ==="
+          echo "curl_exit_code=$curl_rc"
+          cat "$metrics" 2>/dev/null || true
+
+          echo "=== Selected response headers ==="
+          if [ -f "$headers" ]; then
+            awk 'BEGIN { IGNORECASE=1 }
+              tolower($1) ~ /^(server:|via:|cf-ray:|x-request-id:|x-cache:|content-type:|content-length:|retry-after:)/ {
+                sub(/^[^:]*:[[:space:]]*/, "")
+                gsub(/[[:cntrl:]]/, "")
+                print $1, $2, $3, $4
+              }' "$headers" | tail -n 20
+          fi
+
+          echo "=== Response classification (body itself is not printed) ==="
+          if [ -f "$response" ]; then
+            python3 - "$response" <<'PY'
+          import sys
+          from pathlib import Path
+          body = Path(sys.argv[1]).read_bytes()[:65536].lower()
+          checks = {
+              "cloudflare_marker": (b"cloudflare", b"cf-ray"),
+              "captcha_marker": (b"captcha", b"verify you are human"),
+              "access_denied_marker": (b"access denied", b"request blocked"),
+              "forbidden_marker": (b"403 forbidden", b"error 403"),
+              "rate_limit_marker": (b"rate limit", b"too many requests"),
+              "akamai_marker": (b"akamai", b"reference #"),
+              "imperva_marker": (b"imperva", b"incapsula"),
+              "nginx_marker": (b"nginx",),
+          }
+          for label, needles in checks.items():
+              if any(needle in body for needle in needles):
+                  print(label + "=true")
+          print("response_body_bytes_at_most_64k=" + str(len(body)))
+          PY
+          fi
+
+          if [ "$curl_rc" -ne 0 ]; then
+            echo "curl transport failure (exit $curl_rc): $filename"
+            rm -f "$response" "$dest"
             exit 1
           fi
+
+          http_code=$(awk -F= '$1 == "http_code" {print $2}' "$metrics")
+          if [ "$http_code" != "200" ]; then
+            echo "Source returned HTTP $http_code: $filename"
+            rm -f "$response" "$dest"
+            exit 1
+          fi
+
+          mv "$response" "$dest"
 
           size=$(wc -c < "$dest")
 
