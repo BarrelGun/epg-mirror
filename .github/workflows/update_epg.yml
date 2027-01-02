@@ -2,10 +2,10 @@ name: Update EPG Mirror
 
 on:
   schedule:
-    # 03, 07, 11, 15, 19, 23 Moscow time (UTC+3)
-    - cron: '0 0,4,8,12,16,20 * * *'
-    # Additional Monday checks at 05:00 and 09:00 Moscow time
-    - cron: '0 2,6 * * 1'
+    # 04:00, 10:00, 18:00 and 24:00 Moscow time (UTC+3)
+    - cron: '0 1,7,15,21 * * *'
+    # Additional Monday run at 06:00 Moscow time
+    - cron: '0 3 * * 1'
   workflow_dispatch:
     inputs:
       force_update:
@@ -60,7 +60,7 @@ jobs:
           fi
 
           if ! python3 -c \
-            'import gzip,re,sys; d=gzip.open(sys.argv[1],"rb").read(2097152); sys.exit(0 if re.search(rb"<tv(?:\s|>)",d) else 1)' \
+            'import gzip,re,sys; d=gzip.open(sys.argv[1],"rb").read(2097152); sys.exit(0 if re.search(rb"<tv(?:\\s|>)",d) else 1)' \
             "$dest"; then
             echo "XMLTV <tv> element not found: $filename"
             exit 1
@@ -170,4 +170,4 @@ jobs:
           git ls-files
 
           git commit -m "Update EPG mirror: $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push --force origin HEAD:refs/heads/epg-data
+          git push --force origin HEAD:refs/heads/epg-data"
