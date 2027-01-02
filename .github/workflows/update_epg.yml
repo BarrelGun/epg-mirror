@@ -60,7 +60,7 @@ jobs:
           fi
 
           if ! python3 -c \
-            'import gzip,re,sys; d=gzip.open(sys.argv[1],"rb").read(2097152); sys.exit(0 if re.search(rb"<tv(?:\\s|>)",d) else 1)' \
+            'import gzip,re,sys; d=gzip.open(sys.argv[1],"rb").read(2097152); sys.exit(0 if re.search(rb"<tv(?:\s|>)",d) else 1)' \
             "$dest"; then
             echo "XMLTV <tv> element not found: $filename"
             exit 1
