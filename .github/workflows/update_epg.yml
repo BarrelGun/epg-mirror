@@ -38,7 +38,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/epg"
 
           filename="epg3.xml.gz"
-          url="https://s3.cloud.ru/epg-mirror/$filename"
+          url="https://global.s3.cloud.ru/epg-mirror/$filename"
           dest="$RUNNER_TEMP/epg/$filename"
 
           echo "Downloading $filename from Cloud.ru..."
